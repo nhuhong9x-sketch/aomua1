@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tính Giá Thành & Giá Bán Áo Mưa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            color: #111827;
+        }
+        /* Tùy chỉnh thanh cuộn siêu mảnh cho danh sách gợi ý tìm kiếm */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        /* Loại bỏ mũi tên mặc định của input number để giao diện sạch sẽ */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-blue-100 selection:text-blue-900">
+
+    <!-- Thông báo Toast (thay thế alert) -->
+    <div id="toast" class="fixed bottom-4 right-4 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
+        <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+        <span id="toast-msg">Đã sao chép bảng giá!</span>
+    </div>
+
+    <!-- Container chính tối ưu gọn gàng trên 1 màn hình -->
+    <main class="w-full max-w-6xl mx-auto px-2.5 sm:px-4 py-2.5 sm:py-4 flex-1">
+        
+        <!-- Header siêu gọn -->
+        <header class="flex items-center justify-between mb-2.5 sm:mb-3 pb-2 border-b border-slate-200">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Tính Giá Thành Xưởng Áo Mưa</h1>
+                    <p class="text-[11px] text-slate-500 hidden sm:block">Tự động áp định mức vật tư, nhân công, quy cách túi & khuôn in</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button type="button" onclick="resetForm()" class="px-2.5 py-1.5 text-xs font-medium text-slate-600 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg transition active:scale-95 flex items-center gap-1" title="Đặt lại thông số mặc định của kiểu áo đang chọn">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    <span>Đặt lại</span>
+                </button>
+                <button type="button" onclick="copyPriceTable()" class="px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition active:scale-95 flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                    <span>Sao chép bảng giá</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Lưới 2 cột: Trái nhập liệu, Phải bảng kết quả -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+            
+            <!-- CỘT TRÁI: KHU VỰC NHẬP LIỆU (6 cột trên desktop) -->
+            <section class="lg:col-span-6 bg-white rounded-xl border border-slate-200 shadow-sm p-3 space-y-2.5">
+                
+                <!-- 1. Chọn & Tìm kiếm nhanh Kiểu áo -->
+                <div class="relative" id="style-selector-wrapper">
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="style-search" class="text-xs font-bold uppercase tracking-wider text-slate-700">1. Kiểu áo mưa (16 mã chuẩn)</label>
+                        <span id="selected-badge" class="text-[11px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">Bít</span>
+                    </div>
+                    <div class="relative flex items-center">
+                        <input type="text" id="style-search" autocomplete="off" placeholder="Gõ tìm nhanh (vd: bo chui, 1 dau, bit, mang to)..." 
+                            class="w-full text-sm font-medium bg-slate-50 border border-slate-300 rounded-lg pl-8 pr-8 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-2.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        <button type="button" id="toggle-dropdown-btn" class="absolute right-2 text-slate-500 hover:text-slate-800 p-1" title="Mở danh sách kiểu áo">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </button>
+                    </div>
+                    <!-- Danh sách dropdown lọc trực tiếp -->
+                    <ul id="style-dropdown" class="hidden absolute z-30 left-0 right-0 mt-1 max-h-56 overflow-y-auto bg-white border border-slate-300 rounded-lg shadow-xl divide-y divide-slate-100 text-xs sm:text-sm">
+                        <!-- Render bằng JS -->
+                    </ul>
+                </div>
+
+                <!-- 2. Giá cây nhựa & Số áo cắt được -->
+                <div class="grid grid-cols-2 gap-2.5 pt-0.5">
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label for="gia-cay" class="text-xs font-semibold text-slate-700">Giá cây nhựa (đ)</label>
+                            <span id="gia-cay-hint" class="text-[10px] text-slate-400">Hỗ trợ nhập k</span>
+                        </div>
+                        <input type="text" id="gia-cay" inputmode="decimal" placeholder="VD: 2350 hoặc 2.350.000"
+                            class="w-full text-sm font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label for="so-ao" class="text-xs font-semibold text-slate-700">Số áo / cây</label>
+                            <span class="text-[10px] text-slate-400">chiếc/cây</span>
+                        </div>
+                        <input type="number" id="so-ao" step="any" min="0.1" placeholder="VD: 82"
+                            class="w-full text-sm font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+                    </div>
+                </div>
+
+                <!-- 3. Quy cách túi đựng -->
+                <div>
+                    <label for="quy-cach-tui" class="block text-xs font-semibold text-slate-700 mb-1">Quy cách túi đựng</label>
+                    <select id="quy-cach-tui" class="w-full text-xs sm:text-sm font-medium bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+                        <option value="nilong">1. Túi nilong (200 đ)</option>
+                        <option value="cung_nhua">2. Túi cùng chất liệu áo (400 đ công may & cúc)</option>
+                        <option value="bong_kinh">3. Túi bóng kính trong (2.000 đ = 1.500đ kính + 500đ công)</option>
+                        <option value="cung_nhua_nilong" selected>4. Túi cùng nhựa + lồng túi nilong ngoài (600 đ)</option>
+                        <option value="bong_kinh_nilong">5. Túi bóng kính trong + lồng túi nilong ngoài (2.200 đ)</option>
+                    </select>
+                </div>
+
+                <!-- 4. In quảng cáo -->
+                <div class="bg-slate-50 rounded-lg p-2.5 border border-slate-200/80 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-700">In quảng cáo & Số lượng đơn</span>
+                        <span id="khuon-badge" class="hidden text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                            Miễn phí khuôn từ 1.000 áo
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label for="sl-don" class="block text-[11px] font-medium text-slate-600 mb-0.5">SL cả đơn (áo)</label>
+                            <input type="number" id="sl-don" min="1" value="500"
+                                class="w-full text-xs sm:text-sm font-semibold bg-white border border-slate-300 rounded-md px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label for="so-mau" class="block text-[11px] font-medium text-slate-600 mb-0.5">Số màu in</label>
+                            <input type="number" id="so-mau" min="0" value="0"
+                                class="w-full text-xs sm:text-sm font-semibold bg-white border border-slate-300 rounded-md px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label for="so-vi-tri" class="block text-[11px] font-medium text-slate-600 mb-0.5">Số vị trí in</label>
+                            <input type="number" id="so-vi-tri" min="0" value="0"
+                                class="w-full text-xs sm:text-sm font-semibold bg-white border border-slate-300 rounded-md px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. Chi phí phát sinh / Vận chuyển & Lợi nhuận gợi ý -->
+                <div class="grid grid-cols-3 gap-2 pt-0.5">
+                    <div>
+                        <label for="van-chuyen" class="block text-[11px] font-semibold text-slate-700 mb-0.5 truncate" title="Tổng tiền vận chuyển cả chuyến (VNĐ)">Vận chuyển chuyến</label>
+                        <input type="text" id="van-chuyen" inputmode="decimal" value="0" placeholder="VD: 1000k"
+                            class="w-full text-xs sm:text-sm font-semibold bg-slate-50 border border-slate-300 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                    </div>
+                    <div>
+                        <label for="phat-sinh" class="block text-[11px] font-semibold text-slate-700 mb-0.5 truncate" title="Chi phí phát sinh thêm trên 1 áo (VNĐ)">Phát sinh/áo (đ)</label>
+                        <input type="text" id="phat-sinh" inputmode="decimal" value="0" placeholder="0"
+                            class="w-full text-xs sm:text-sm font-semibold bg-slate-50 border border-slate-300 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                    </div>
+                    <div>
+                        <label for="loi-nhuan" class="block text-[11px] font-semibold text-blue-700 mb-0.5 truncate" title="Mức lãi cộng thêm vào Tổng chi phí">Lãi gợi ý/áo (đ)</label>
+                        <input type="text" id="loi-nhuan" inputmode="decimal" value="6.000"
+                            class="w-full text-xs sm:text-sm font-bold text-blue-800 bg-blue-50/70 border border-blue-300 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- CỘT PHẢI: BẢNG KẾT QUẢ SIÊU GỌN (6 cột trên desktop) -->
+            <section class="lg:col-span-6 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <!-- Tiêu đề nhỏ hiển thị tên mã đang tính -->
+                <div class="bg-slate-800 text-white px-3 py-1.5 flex items-center justify-between text-xs">
+                    <span class="font-medium text-slate-300">BẢNG CHIẾT TÍNH GIÁ THÀNH</span>
+                    <span id="table-model-name" class="font-bold tracking-wide text-amber-300 uppercase">BÍT</span>
+                </div>
+
+                <!-- Bảng 2 cột compact padding -->
+                <div class="w-full overflow-x-auto">
+                    <table class="w-full border-collapse text-left">
+                        <tbody id="result-tbody" class="divide-y divide-slate-100">
+                            <!-- Nội dung bảng được render tự động qua JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <script>
+        // =========================================================================
+        // 1. CƠ SỞ DỮ LIỆU ĐỊNH MỨC GỐC 16 KIỂU ÁO MƯA (CHUẨN THEO FILE EXCEL)
+        // =========================================================================
+        const RAINCOAT_DATA = [
+            {
+                id: "1_DAU",
+                name: "1 ĐẦU",
+                aliases: ["1 dau", "1 mu", "mot dau", "mot mu"],
+                gia_cay: 1070000,
+                so_ao: 64,
+                cong: { "Công cắt": 700, "Công chở, bó, đóng hàng": 500, "Công máy": 2400, "Công máy kim": 0, "Công xỏ mũ": 150, "Công gấp": 600, "Công đóng cúc áo": 0 },
+                phu_kien: { "Bóng kính": 1500, "Chai, chặn, dây mũ, ore, mác": 660, "Nịt tay (4c)": 0, "Cúc": 0, "Lưỡi chai kính + vải": 0, "Chun quần": 0, "Khóa áo": 0 },
+                khac: 1000
+            },
+            {
+                id: "2_DAU",
+                name: "2 ĐẦU",
+                aliases: ["2 dau", "2 mu", "hai dau", "hai mu"],
+                gia_cay: 970000,
+                so_ao: 50,
+                cong: { "Công cắt": 800, "Công chở, bó, đóng hàng": 500, "Công máy": 3000, "Công máy kim": 0, "Công xỏ mũ": 150, "Công gấp": 600, "Công đóng cúc áo": 200 },
+                phu_kien: { "Bóng kính": 1500, "Chai, chặn, dây mũ, ore, mác": 660, "Nịt tay (4c)": 0, "Cúc": 100, "Lưỡi chai kính + vải": 0, "Chun quần": 0, "Khóa áo": 0 },
+                khac: 1000
+            },
+            {
+                id: "BIT",
+                name: "Bít",
+                aliases: ["bit", "ao bit", "chui"],
+                gia_cay: 2320000,
+                so_ao: 82,
+                cong: { "Công cắt": 800, "Công chở, bó, đóng hàng": 500, "Công máy": 2400, "Công máy kim": 0, "Công xỏ mũ": 150, "Công gấp": 700, "Công đóng cúc áo": 0 },
+                phu_kien: { "Bóng kính": 0, "Chai, chặn, dây mũ, ore, mác": 660, "Nịt tay (4c)": 100, "Cúc": 0, "Lưỡi chai kính + vải": 0, "Chun quần": 0, "Khóa áo": 0 },
+                khac: 1000
+            },
+            {
+                id: "CAI_CANH",
+                name: "CÀI CẠNH",
+                aliases: ["cai canh", "canh"],
+                gia_cay: 2280000,
+                so_ao: 84,
+                cong: { "Công cắt": 800, "Công chở, bó, đóng hàng": 500, "Công máy": 2400, "Công máy kim": 0, "Công xỏ mũ": 150, "Công gấp": 600, "Công đóng cúc áo": 400 },
+                phu_kien: { "Bóng kính": 0, "Chai, chặn, dây mũ, ore, mác": 660, "Nịt tay (4c)": 0, "Cúc": 200, "Lưỡi chai kính + vải": 0, "Chun quần": 0, "Khóa áo": 0 },
+                khac: 1000
+            },
+            {
+                id: "CAI_CANH_KINH",
+                name: "CÀI CẠNH KÍNH",
+                aliases: ["cai canh kinh", "canh kinh"],
+                gia_cay: 1070000,
+                so_ao: 80,
+                cong: { "Công cắt": 700, "Công chở, bó, đóng hàng": 500, "Công máy": 2400, "Công máy kim": 0, "Công xỏ mũ": 150, "Công gấp": 600, "Công đóng cúc áo": 400 },
+                phu_kien: { "Bóng kính": 1500, "Chai, chặn, dây mũ, ore, mác": 660, "Nịt tay (4c)": 0, "Cúc": 200, "Lưỡi chai kính + vải": 0, "Chun quần": 0, "Khóa áo": 0 },
+                khac: 1000
+            },
+            {
+                id: "MANG_TO",
+                name: "MĂNG TÔ",
+                aliases: ["mang to", "mangto"],
+                gia_cay: 2280000,
+                so_ao: 86,
+                cong: { "Công cắt": 800, "Công chở, bó, đóng hàng": 500, "Công máy": 2700, "Công máy kim": 1000, "Công xỏ mũ": 150, "Công gấp": 700, "Công đóng cúc áo": 600 },
+                phu_kien: { "Bóng kính": 0, "Chai, chặn, dây mũ, ore, mác": 660, "Nịt tay (4c)": 100, "Cúc": 300, "Lưỡi chai kính + vải": 0, "Chun quần": 0, "Khóa áo": 1700 },
+                khac: 1000
+            },
+            {
+                id: "CHOANG_VUONG",
+                name: "CHOÀNG VUÔNG",
+                aliases: ["choang vuong", "vuong"],
+                gia_cay: 2380000,
+                so_ao: 83.33,
+                cong: { "Công cắt": 600, "Công chở, bó, đóng hàng": 500, "Công máy": 2200, "Công máy kim": 0, "Công xỏ mũ": 150, "Công gấp": 600, "Công đóng cúc áo": 400 },
+                phu_kien: { "Bóng kính": 0, "Chai, chặn, dây mũ, ore, mác": 660, "Nịt tay (4c)": 0, "Cúc": 200, "Lưỡi chai kính + vải": 0, "Chun quần": 0, "Khóa áo": 0 },
+                khac: 1000
+            },
+            {
+                id: "CHOANG_VUONG_KINH",
+                name: "CHOÀNG VUÔNG KÍNH",
+                aliases: ["choang vuong kinh", "choang kinh vuong", "vuong kinh"],
+                gia_cay: 1450000,
+                so_ao: 52,
+                cong: { "Công cắt": 700, "Công chở, bó, đóng hàng": 500, "Công máy": 2600, "Công máy kim": 0, "Công xỏ mũ": 150, "Công gấp": 600, "Công đóng cúc áo": 400 },
+                phu_kien: { "Bóng kính": 1500, "Chai, chặn, dây mũ, ore, mác": 660, "Nịt tay (4c)": 0, "Cúc": 200, "Lưỡi chai kính + vải": 0, "Chun quần": 0, "Khóa áo": 0 },
+                khac: 1000
+            },
+            {
+                id: "CHOANG_BAC_1D",
+                name: "CHOÀNG BẠC 1Đ",
+                aliases: ["choang bac 1d", "bac 1 dau", "bac 1d", "choang bac 1 dau"],
+                gia_cay: 1070000,
+                so_ao: 40,
+                cong: { "Công cắt": 700, "Công chở, bó, đóng hàng": 500, "Công máy": 3200, "Công máy kim": 1000, "Công xỏ mũ": 150, "Công gấp": 900, "Công đóng cúc áo": 600 },
+                phu_kien: { "Bóng kính": 1500, "Chai, chặn, dây mũ, ore, mác": 660, "Nịt tay (4c)": 0, "Cúc": 400, "Lưỡi chai kính + vải": 2700, "Chun quần": 0, "Khóa áo": 0 },
+                khac: 1000
+            },
+            {
+                id: "CHOANG_BAC_2D",
+                name: "CHOÀNG BẠC 2Đ",
+                aliases: ["choang bac 2d", "bac 2 dau", "bac 2d", "choang bac 2 dau"],
+                gia_cay: 1070000,
+                so_ao: 35,
+                cong: { "Công cắt": 800, "Công chở, bó, đóng hàng": 500, "Công máy": 4200, "Công máy kim": 1100, "Công xỏ mũ": 150, "Công gấp": 1100, "Công đóng cúc áo": 1000 },
+                phu_kien: { "Bóng kính": 1500, "Chai, chặn, dây mũ, ore, mác": 660, "Nịt tay (4c)": 0, "Cúc": 500, "Lưỡi chai kính + vải": 4100, "Chun quần": 0, "Khóa áo": 0 },
+                khac: 1000
+            },
+            {
+                id: "CHOANG_ME_BE",
+                name: "CHOÀNG MẸ & BÉ",
+                aliases: ["choang me & be", "me va be", "me be"],
+                gia_cay: 1040000,
+                so_ao: 88,
+                cong: { "Công cắt": 700, "Công chở, bó, đóng hàng": 500, "Công máy": 3200, "Công máy kim": 2700, "Công xỏ mũ": 150, "Công gấp": 1000, "Công đóng cúc áo": 1000 },
+                phu_kien: { "Bóng kính": 18000, "Chai, chặn, dây mũ, ore, mác": 660, "Nịt tay (4c)": 0, "Cúc": 400, "Lưỡi chai kính + vải": 4300, "Chun quần": 0, "Khóa áo": 0 },
+                khac: 1000
+            },
+            {
+                id: "BO_CHUI_DEO_MAU",
+                name: "BỘ CHUI DẺO MÀU",
+                aliases: ["bo chui deo mau", "bo chui", "ao bo chui"],
+                gia_cay: 2700000,
+                so_ao: 75,
+                cong: { "Công cắt": 900, "Công chở, bó, đóng hàng": 600, "Công máy": 4300, "Công máy kim": 0, "Công xỏ mũ": 150, "Công gấp": 800, "Công đóng cúc áo": 0 },
+                phu_kien: { "Bóng kính": 0, "Chai, chặn, dây mũ, ore, mác": 660, "Nịt tay (4c)": 100, "Cúc": 0, "Lưỡi chai kính + vải": 0, "Chun quần": 400, "Khóa áo": 0 },
+                khac: 1000
+            },
+            {
+                id: "BO_KHOA",
+                name: "BỘ KHÓA",
+                aliases: ["bo khoa", "ao bo khoa"],
+                gia_cay: 2700000,
+                so_ao: 75,
+                cong: { "Công cắt": 1000, "Công chở, bó, đóng hàng": 600, "Công máy": 4700, "Công máy kim": 700, "Công xỏ mũ": 150, "Công gấp": 800, "Công đóng cúc áo": 600 },
+                phu_kien: { "Bóng kính": 0, "Chai, chặn, dây mũ, ore, mác": 660, "Nịt tay (4c)": 100, "Cúc": 300, "Lưỡi chai kính + vải": 0, "Chun quần": 400, "Khóa áo": 1600 },
+                khac: 1000
+            },
+            {
+                id: "CHOANG_TRONG_VIEN",
+                name: "CHOÀNG TRONG VIỀN",
+                aliases: ["choang trong vien", "trong vien", "ao trong"],
+                gia_cay: 1800000,
+                so_ao: 90,
+                cong: { "Công cắt": 600, "Công chở, bó, đóng hàng": 500, "Công máy": 800, "Công máy kim": 1200, "Công xỏ mũ": 150, "Công gấp": 600, "Công đóng cúc áo": 0 },
+                phu_kien: { "Bóng kính": 0, "Chai, chặn, dây mũ, ore, mác": 660, "Nịt tay (4c)": 0, "Cúc": 0, "Lưỡi chai kính + vải": 1000, "Chun quần": 0, "Khóa áo": 0 },
+                khac: 1000
+            },
+            {
+                id: "BIT_TEEN_THANH_TRUC",
+                name: "BÍT TEEN THANH TRÚC",
+                aliases: ["bit teen thanh truc", "bit teen", "thanh truc"],
+                gia_cay: 2650000,
+                so_ao: 100,
+                cong: { "Công cắt": 800, "Công chở, bó, đóng hàng": 500, "Công máy": 2000, "Công máy kim": 0, "Công xỏ mũ": 150, "Công gấp": 600, "Công đóng cúc áo": 0 },
+                phu_kien: { "Bóng kính": 0, "Chai, chặn, dây mũ, ore, mác": 660, "Nịt tay (4c)": 100, "Cúc": 0, "Lưỡi chai kính + vải": 0, "Chun quần": 0, "Khóa áo": 0 },
+                khac: 1000
+            },
+            {
+                id: "CHOANG_VUONG_KINH_TEEN",
+                name: "CHOÀNG VUÔNG KÍNH TEEN THANH TRÚC",
+                aliases: ["choang vuong kinh teen thanh truc", "choang vuong kinh teen", "vuong kinh teen"],
+                gia_cay: 2650000,
+                so_ao: 99,
+                cong: { "Công cắt": 700, "Công chở, bó, đóng hàng": 500, "Công máy": 2400, "Công máy kim": 0, "Công xỏ mũ": 150, "Công gấp": 600, "Công đóng cúc áo": 0 },
+                phu_kien: { "Bóng kính": 1200, "Chai, chặn, dây mũ, ore, mác": 660, "Nịt tay (4c)": 0, "Cúc": 0, "Lưỡi chai kính + vải": 0, "Chun quần": 0, "Khóa áo": 0 },
+                khac: 1000
+            }
+        ];
+
+        // Cấu hình chi tiết 5 quy cách túi
+        const BAG_OPTIONS = {
+            nilong: {
+                total: 200,
+                details: [{ label: "Túi nilong", val: 200 }]
+            },
+            cung_nhua: {
+                total: 400,
+                details: [{ label: "Công máy & đóng cúc túi", val: 400 }]
+            },
+            bong_kinh: {
+                total: 2000,
+                details: [
+                    { label: "Bóng kính máy túi", val: 1500 },
+                    { label: "Công máy & đóng cúc túi", val: 500 }
+                ]
+            },
+            cung_nhua_nilong: {
+                total: 600,
+                details: [
+                    { label: "Túi nilong", val: 200 },
+                    { label: "Công máy & đóng cúc túi", val: 400 }
+                ]
+            },
+            bong_kinh_nilong: {
+                total: 2200,
+                details: [
+                    { label: "Túi nilong", val: 200 },
+                    { label: "Bóng kính máy túi", val: 1500 },
+                    { label: "Công máy & đóng cúc túi", val: 500 }
+                ]
+            }
+        };
+
+        // Trạng thái hiện tại (mặc định mở sẵn mã Bít)
+        let currentStyle = RAINCOAT_DATA.find(item => item.id === "BIT");
+        let lastCalculatedText = "";
+
+        // =========================================================================
+        // 2. CÁC HÀM TIỆN ÍCH XỬ LÝ SỐ & CHUỖI TIẾNG VIỆT
+        // =========================================================================
+        function removeVietnameseTones(str) {
+            return str.normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/đ/g, 'd').replace(/Đ/g, 'D')
+                .toLowerCase().trim();
+        }
+
+        // Định dạng số nguyên chuẩn Việt Nam (dấu chấm phân cách hàng nghìn)
+        function formatVND(num) {
+            if (isNaN(num) || !isFinite(num)) return "0";
+            return Math.round(num).toLocaleString('vi-VN');
+        }
+
+        /**
+         * Phân tích giá trị tiền người dùng nhập vào:
+         * - Hỗ trợ nhập 'k' hoặc 'K' (vd: 2350k -> 2.350.000)
+         * - Với ô Giá cây nhựa (isTreePrice = true): nếu người dùng gõ số nhỏ hơn 10.000 (vd: 2350), tự động hiểu là 2.350.000đ
+         * - Với ô Vận chuyển (isShipping = true): nếu người dùng gõ có chữ 'k' (vd: 1000k -> 1.000.000)
+         */
+        function parseCurrencyInput(rawStr, options = { autoThousandUnder: 0 }) {
+            if (!rawStr) return 0;
+            let s = String(rawStr).trim().toLowerCase();
+            if (!s) return 0;
+
+            const hasK = s.includes('k');
+            // Loại bỏ chữ k và các ký tự không phải số/dấu chấm/phẩy
+            s = s.replace(/k/g, '').trim();
+
+            // Xử lý dấu chấm/phẩy phân cách hàng nghìn (vd: 2.350.000 hoặc 2,350,000)
+            if (/^\d{1,3}([.,]\d{3})+$/.test(s)) {
+                s = s.replace(/[.,]/g, '');
+            } else {
+                // Thay dấu phẩy thập phân thành dấu chấm (vd: 2,5k -> 2.5k)
+                s = s.replace(/,/g, '.');
+            }
+
+            let val = parseFloat(s);
+            if (isNaN(val)) return 0;
+
+            if (hasK) {
+                val = val * 1000;
+            } else if (options.autoThousandUnder > 0 && val > 0 && val < options.autoThousandUnder) {
+                val = val * 1000;
+            }
+            return val;
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2200);
+        }
+
+        // =========================================================================
+        // 3. QUẢN LÝ DROPDOWN & TÌM KIẾM NHANH KIỂU ÁO
+        // =========================================================================
+        const searchInput = document.getElementById('style-search');
+        const dropdownEl = document.getElementById('style-dropdown');
+        const toggleBtn = document.getElementById('toggle-dropdown-btn');
+
+        function renderStyleDropdown(filterText = "") {
+            const query = removeVietnameseTones(filterText);
+            const filtered = RAINCOAT_DATA.filter(item => {
+                if (!query) return true;
+                const normName = removeVietnameseTones(item.name);
+                if (normName.includes(query)) return true;
+                return item.aliases.some(alias => alias.includes(query));
+            });
+
+            if (filtered.length === 0) {
+                dropdownEl.innerHTML = `<li class="px-3 py-2 text-slate-400 italic text-xs">Không tìm thấy kiểu áo phù hợp...</li>`;
+                return;
+            }
+
+            dropdownEl.innerHTML = filtered.map(item => {
+                const isSelected = item.id === currentStyle.id;
+                return `
+                    <li data-id="${item.id}" class="px-3 py-1.5 cursor-pointer flex items-center justify-between hover:bg-blue-50 transition ${isSelected ? 'bg-blue-50/90 font-bold text-blue-700' : 'text-slate-700'}">
+                        <span>${item.name}</span>
+                        <span class="text-[11px] text-slate-400 font-normal">${formatVND(item.gia_cay)}đ / ${item.so_ao} áo</span>
+                    </li>
+                `;
+            }).join('');
+
+            // Gắn sự kiện click cho từng item
+            dropdownEl.querySelectorAll('li[data-id]').forEach(li => {
+                li.addEventListener('click', () => {
+                    const selected = RAINCOAT_DATA.find(x => x.id === li.getAttribute('data-id'));
+                    if (selected) {
+                        selectStyle(selected);
+                        dropdownEl.classList.add('hidden');
+                    }
+                });
+            });
+        }
+
+        function selectStyle(styleObj) {
+            currentStyle = styleObj;
+            searchInput.value = styleObj.name;
+            document.getElementById('selected-badge').textContent = styleObj.name;
+            document.getElementById('table-model-name').textContent = styleObj.name;
+
+            // Điền giá cây & số áo mặc định của kiểu áo
+            document.getElementById('gia-cay').value = formatVND(styleObj.gia_cay);
+            document.getElementById('so-ao').value = styleObj.so_ao;
+
+            calculateAndRender();
+        }
+
+        searchInput.addEventListener('focus', () => {
+            searchInput.select();
+            renderStyleDropdown("");
+            dropdownEl.classList.remove('hidden');
+        });
+
+        searchInput.addEventListener('input', (e) => {
+            renderStyleDropdown(e.target.value);
+            dropdownEl.classList.remove('hidden');
+        });
+
+        toggleBtn.addEventListener('click', () => {
+            if (dropdownEl.classList.contains('hidden')) {
+                renderStyleDropdown("");
+                dropdownEl.classList.remove('hidden');
+                searchInput.focus();
+            } else {
+                dropdownEl.classList.add('hidden');
+            }
+        });
+
+        // Đóng dropdown khi click ra ngoài
+        document.addEventListener('click', (e) => {
+            const wrapper = document.getElementById('style-selector-wrapper');
+            if (!wrapper.contains(e.target)) {
+                dropdownEl.classList.add('hidden');
+                // Khôi phục tên kiểu áo nếu người dùng gõ dở dang mà không chọn
+                if (searchInput.value.trim() === "") {
+                    searchInput.value = currentStyle.name;
+                }
+            }
+        });
+
+        // =========================================================================
+        // 4. TÍNH TOÁN GIÁ THÀNH & RENDER BẢNG KẾT QUẢ SIÊU GỌN
+        // =========================================================================
+        function calculateAndRender() {
+            // Lấy thông số đầu vào
+            const giaCay = parseCurrencyInput(document.getElementById('gia-cay').value, { autoThousandUnder: 10000 });
+            const soAo = parseFloat(document.getElementById('so-ao').value) || 0;
+            const bagKey = document.getElementById('quy-cach-tui').value;
+            
+            const slDon = Math.max(1, parseInt(document.getElementById('sl-don').value) || 1);
+            const soMau = Math.max(0, parseInt(document.getElementById('so-mau').value) || 0);
+            const soViTri = Math.max(0, parseInt(document.getElementById('so-vi-tri').value) || 0);
+
+            const tongVanChuyen = parseCurrencyInput(document.getElementById('van-chuyen').value, { autoThousandUnder: 0 });
+            const phatSinhAo = parseCurrencyInput(document.getElementById('phat-sinh').value, { autoThousandUnder: 0 });
+            const loiNhuan = parseCurrencyInput(document.getElementById('loi-nhuan').value, { autoThousandUnder: 0 });
+
+            // Cập nhật badge miễn phí khuôn từ 1.000 áo
+            const khuonBadge = document.getElementById('khuon-badge');
+            if (slDon >= 1000) {
+                khuonBadge.classList.remove('hidden');
+            } else {
+                khuonBadge.classList.add('hidden');
+            }
+
+            // 1. NHỰA
+            const cpNhua = (soAo > 0) ? (giaCay / soAo) : 0;
+
+            // 2. CÔNG (lọc các khoản > 0)
+            const congEntries = Object.entries(currentStyle.cong).filter(([_, val]) => val > 0);
+            const cpCong = congEntries.reduce((sum, [_, val]) => sum + val, 0);
+
+            // 3. PHỤ KIỆN (lọc các khoản > 0)
+            const phuKienEntries = Object.entries(currentStyle.phu_kien).filter(([_, val]) => val > 0);
+            const cpPhuKien = phuKienEntries.reduce((sum, [_, val]) => sum + val, 0);
+
+            // 4. TÚI
+            const bagInfo = BAG_OPTIONS[bagKey] || BAG_OPTIONS.nilong;
+            const cpTui = bagInfo.total;
+
+            // 5. KHUÔN + IN
+            const soLuotIn = soMau * soViTri;
+            const cpKhuon = (soLuotIn > 0 && slDon < 1000) ? ((soLuotIn * 170000) / slDon) : 0;
+            const cpIn = soLuotIn * 700;
+            const cpKhuonIn = cpKhuon + cpIn;
+
+            // 6. VẬN CHUYỂN
+            const cpVanChuyen = tongVanChuyen / slDon;
+
+            // 7. KHÁC (mặc định 1.000đ + phát sinh thêm nếu có)
+            const cpKhac = (currentStyle.khac || 1000) + phatSinhAo;
+
+            // TỔNG CHI PHÍ & GIÁ BÁN GỢI Ý
+            const tongChiPhi = cpNhua + cpCong + cpPhuKien + cpTui + cpKhuonIn + cpVanChuyen + cpKhac;
+            const giaBanGoiY = tongChiPhi + loiNhuan;
+
+            // Xây dựng HTML bảng siêu gọn (compact padding)
+            let rowsHtml = `
+                <!-- Dòng 1: GIÁ BÁN GỢI Ý -->
+                <tr class="bg-blue-600 text-white">
+                    <td class="py-2 px-3 text-sm sm:text-base font-extrabold tracking-wide uppercase">GIÁ BÁN GỢI Ý</td>
+                    <td class="py-2 px-3 text-right text-base sm:text-lg font-extrabold whitespace-nowrap">${formatVND(giaBanGoiY)} đ</td>
+                </tr>
+                <!-- Dòng 2: TỔNG CHI PHÍ -->
+                <tr class="bg-amber-50/90 border-b border-amber-200">
+                    <td class="py-1.5 px-3 text-sm font-extrabold text-slate-900 uppercase">TỔNG CHI PHÍ</td>
+                    <td class="py-1.5 px-3 text-right text-sm sm:text-base font-extrabold text-red-600 whitespace-nowrap">${formatVND(tongChiPhi)} đ</td>
+                </tr>
+            `;
+
+            // Helper tạo nhóm chi phí chính + dòng chi tiết nhỏ in nghiêng
+            function appendGroup(title, totalVal, detailParts) {
+                if (Math.round(totalVal) <= 0 && title !== "KHÁC") return;
+
+                rowsHtml += `
+                    <tr class="hover:bg-slate-50/80">
+                        <td class="pt-1.5 ${detailParts.length ? 'pb-0.5' : 'pb-1.5'} px-3 text-xs sm:text-sm font-bold text-slate-900 uppercase tracking-tight">
+                            ${title}
+                        </td>
+                        <td class="pt-1.5 ${detailParts.length ? 'pb-0.5' : 'pb-1.5'} px-3 text-right text-xs sm:text-sm font-bold text-slate-900 whitespace-nowrap">
+                            ${formatVND(totalVal)} đ
+                        </td>
+                    </tr>
+                `;
+
+                if (detailParts.length > 0) {
+                    rowsHtml += `
+                        <tr class="border-b border-slate-100">
+                            <td colspan="2" class="pt-0 pb-1.5 pl-6 pr-3 text-[11px] leading-snug italic text-slate-500">
+                                ${detailParts.join(' <span class="text-slate-300 mx-0.5">|</span> ')}
+                            </td>
+                        </tr>
+                    `;
+                }
+            }
+
+            // Nhóm NHỰA
+            appendGroup("NHỰA", cpNhua, [
+                `Giá cây: ${formatVND(giaCay)}đ`,
+                `Số áo/cây: ${soAo}`
+            ]);
+
+            // Nhóm CÔNG
+            appendGroup("CÔNG", cpCong, congEntries.map(([k, v]) => {
+                const shortLabel = k.replace("Công ", "");
+                return `${shortLabel.charAt(0).toUpperCase() + shortLabel.slice(1)}: ${formatVND(v)}`;
+            }));
+
+            // Nhóm PHỤ KIỆN
+            appendGroup("PHỤ KIỆN", cpPhuKien, phuKienEntries.map(([k, v]) => `${k}: ${formatVND(v)}`));
+
+            // Nhóm TÚI
+            appendGroup("TÚI", cpTui, bagInfo.details.map(d => `${d.label}: ${formatVND(d.val)}`));
+
+            // Nhóm KHUÔN + IN (tự động ẩn nếu = 0)
+            if (cpKhuonIn > 0) {
+                const inDetails = [];
+                if (cpKhuon > 0) inDetails.push(`Khuôn (${soMau} màu × ${soViTri} vị trí / ${formatVND(slDon)} áo): ${formatVND(cpKhuon)}`);
+                if (cpKhuon === 0 && soLuotIn > 0 && slDon >= 1000) inDetails.push(`Khuôn: 0 (Miễn phí từ 1.000 áo)`);
+                if (cpIn > 0) inDetails.push(`Công in (${soMau} màu × ${soViTri} vị trí): ${formatVND(cpIn)}`);
+                appendGroup("KHUÔN + IN", cpKhuonIn, inDetails);
+            }
+
+            // Nhóm VẬN CHUYỂN (tự động ẩn nếu = 0)
+            if (cpVanChuyen > 0) {
+                appendGroup("VẬN CHUYỂN", cpVanChuyen, [
+                    `Chuyến ${formatVND(tongVanChuyen)}đ / ${formatVND(slDon)} áo`
+                ]);
+            }
+
+            // Nhóm KHÁC
+            const khacDetails = [];
+            if (phatSinhAo > 0) {
+                khacDetails.push(`Định mức xưởng: ${formatVND(currentStyle.khac || 1000)}`, `Phát sinh thêm: ${formatVND(phatSinhAo)}`);
+            }
+            appendGroup("KHÁC", cpKhac, khacDetails);
+
+            document.getElementById('result-tbody').innerHTML = rowsHtml;
+
+            // Lưu chuỗi text gọn gàng để sao chép gửi Zalo
+            let copyLines = [
+                `BÁO GIÁ ÁO MƯA: ${currentStyle.name.toUpperCase()}`,
+                `• GIÁ BÁN GỢI Ý: ${formatVND(giaBanGoiY)} đ/áo`,
+                `• TỔNG CHI PHÍ: ${formatVND(tongChiPhi)} đ/áo`,
+                `-----------------------`,
+                `- NHỰA: ${formatVND(cpNhua)} đ (Cây ${formatVND(giaCay)}đ / ${soAo} áo)`,
+                `- CÔNG: ${formatVND(cpCong)} đ`,
+                `- PHỤ KIỆN: ${formatVND(cpPhuKien)} đ`,
+                `- TÚI: ${formatVND(cpTui)} đ`
+            ];
+            if (cpKhuonIn > 0) copyLines.push(`- KHUÔN + IN: ${formatVND(cpKhuonIn)} đ`);
+            if (cpVanChuyen > 0) copyLines.push(`- VẬN CHUYỂN: ${formatVND(cpVanChuyen)} đ`);
+            copyLines.push(`- KHÁC: ${formatVND(cpKhac)} đ`);
+
+            lastCalculatedText = copyLines.join('\n');
+        }
+
+        // =========================================================================
+        // 5. SAO CHÉP BẢNG GIÁ & ĐẶT LẠI MẶC ĐỊNH
+        // =========================================================================
+        function copyPriceTable() {
+            if (!lastCalculatedText) return;
+            const textarea = document.createElement('textarea');
+            textarea.value = lastCalculatedText;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Đã sao chép bảng giá vào bộ nhớ tạm!');
+            } catch (err) {
+                showToast('Không thể sao chép tự động, vui lòng thử lại.');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function resetForm() {
+            document.getElementById('gia-cay').value = formatVND(currentStyle.gia_cay);
+            document.getElementById('so-ao').value = currentStyle.so_ao;
+            document.getElementById('quy-cach-tui').value = "cung_nhua_nilong";
+            document.getElementById('sl-don').value = 500;
+            document.getElementById('so-mau').value = 0;
+            document.getElementById('so-vi-tri').value = 0;
+            document.getElementById('van-chuyen').value = 0;
+            document.getElementById('phat-sinh').value = 0;
+            document.getElementById('loi-nhuan').value = "6.000";
+            calculateAndRender();
+            showToast(`Đã đặt lại thông số mặc định của mã ${currentStyle.name}`);
+        }
+
+        // Gắn sự kiện tính toán tự động (real-time) cho tất cả ô nhập liệu
+        ['gia-cay', 'so-ao', 'quy-cach-tui', 'sl-don', 'so-mau', 'so-vi-tri', 'van-chuyen', 'phat-sinh', 'loi-nhuan'].forEach(id => {
+            const el = document.getElementById(id);
+            el.addEventListener('input', calculateAndRender);
+            el.addEventListener('change', calculateAndRender);
+        });
+
+        // Tự động định dạng đẹp ô Giá cây & Tiền khi rời con trỏ chuột (blur)
+        document.getElementById('gia-cay').addEventListener('blur', function() {
+            const val = parseCurrencyInput(this.value, { autoThousandUnder: 10000 });
+            if (val > 0) this.value = formatVND(val);
+        });
+        ['van-chuyen', 'phat-sinh', 'loi-nhuan'].forEach(id => {
+            document.getElementById(id).addEventListener('blur', function() {
+                const val = parseCurrencyInput(this.value, { autoThousandUnder: 0 });
+                this.value = formatVND(val);
+            });
+        });
+
+        // Khởi chạy lần đầu với mã Bít
+        window.addEventListener('DOMContentLoaded', () => {
+            selectStyle(currentStyle);
+        });
+    </script>
+</body>
+</html>
